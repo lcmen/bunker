@@ -2,10 +2,12 @@
 
 set -e
 
-apt-get update && apt-get install -y \
+# Install required packages
+apt update && apt install -y \
     build-essential \
     git \
     htop \
+    fish \
     jq \
     libffi-dev \
     libpq-dev \
@@ -22,6 +24,5 @@ apt-get update && apt-get install -y \
     tmux \
     wget
 
-apt-get clean
-
-rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
+apt clean
+apt autoremove -y
