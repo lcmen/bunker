@@ -34,11 +34,6 @@ function init() {
         exit 1
     fi
 
-    if [[ -z "$packs" ]]; then
-        echo "No packs specified. Exiting."
-        exit 1
-    fi
-
     build "$name" "" "$packs"
 }
 
@@ -64,8 +59,11 @@ function exec() {
 
 function run() {
    local name="${1}"
-   local cmd="${2:-/bin/bash}"
-   docker run --rm -it --name "$name"  -v "$name:/app"  "$name:latest" $cmd
+   local cmd="${2}"
+   docker run --rm -it --name "$name" \
+       -v "$name:/app" \
+       -v /var/run/docker.sock:/var/run/docker.sock \
+       "$name:latest" $cmd
 }
 
 case $1 in

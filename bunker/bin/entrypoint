@@ -2,7 +2,8 @@
 
 set -e
 
-sudo /sbin/my_init > /dev/null &
+# sudo sh -c "/sbin/my_init > /opt/bunker/log &"
+sudo sh -c "exec /sbin/my_init > /opt/bunker/log" &
 MY_INIT_PID=$!
 
 # Clean up on exit
@@ -22,5 +23,7 @@ ________   ___  ___   ________    ___  __     _______    ________
 
 
 EOF
+
+source /opt/bunker/env.sh
 
 exec "$@"
