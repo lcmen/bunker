@@ -3,16 +3,20 @@
 set -e
 
 arch=$(dpkg --print-architecture)
-tarball="/tmp/packs/ruby.tgz"
+tarball="/tmp/ruby.tgz"
 version="${1:-3.4.2}"
 
-wget "https://heroku-buildpack-ruby.s3.us-east-1.amazonaws.com/heroku-24/${arch}/ruby-${version}.tgz" "$tarball"
+echo "-----> Installing Ruby ${version} for ${arch}"
+
+wget "https://heroku-buildpack-ruby.s3.us-east-1.amazonaws.com/heroku-24/${arch}/ruby-${version}.tgz" \
+    -qO "${tarball}"
 
 mkdir -p $HOME/ruby
 tar xfz $tarball -C $HOME/ruby &>/dev/null
 
-mkdir -p ${HOME}/.profile.d
+mkdir -p ${HOME}/.profile.d/
 echo 'export PATH="$HOME/ruby/bin:$PATH"' > $HOME/.profile.d/ruby.sh
+chmod +x ${HOME}/.profile.d/ruby.sh
 
 source ${HOME}/.profile.d/ruby.sh
 

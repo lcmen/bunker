@@ -11,6 +11,16 @@ trap "kill $MY_INIT_PID" EXIT
 
 sleep 2
 
+# Set up the environment variables
+export PATH="/opt/bunker/bin:$PATH"
+
+for file in $HOME/.profile.d/*.sh; do
+    if [[ -f "$file" ]]; then
+        source "$file"
+    fi
+done
+
+# Display a welcome message
 cat << 'EOF'
 
 ________   ___  ___   ________    ___  __     _______    ________
@@ -24,6 +34,5 @@ ________   ___  ___   ________    ___  __     _______    ________
 
 EOF
 
-source /opt/bunker/env.sh
-
+# Execute the command passed to the entrypoint (or fallback to CMD)
 exec "$@"

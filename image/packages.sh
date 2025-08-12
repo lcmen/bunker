@@ -26,6 +26,7 @@ set -e
 
 apt update && apt install -y \
     fish \
+    wget \
     sudo
 
 curl -sSL https://get.docker.com/ | sh

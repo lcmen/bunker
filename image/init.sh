@@ -3,7 +3,6 @@
 set -e
 
 # Configure init scripts
-
 mkdir -p /etc/my_init.d
 
 ln -s /opt/bunker/init/permissions /etc/my_init.d/01-permissions

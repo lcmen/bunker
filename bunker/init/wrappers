@@ -9,5 +9,6 @@ gid=( $(stat -c '%g' ${socket}) )
 if [ "${gid}" == "0" ]; then
   # Wrapper needed for root owner (e.g. Docker for Mac or OrbStack)
   echo "-----> The '${socket}' file is owned by 'root', creating a sudo wrapper."
+  rm -f /opt/bunker/bin/docker
   ln -s /opt/bunker/bin/docker-mac-wrapper /opt/bunker/bin/docker
 fi

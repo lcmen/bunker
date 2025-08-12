@@ -13,28 +13,47 @@ function mkimage() {
 
 function build() {
     local name="${1}"
-    local repo_url="${2:-}"
-    local packs="${3:-}"
+    local repo_url="${2-''}"
+    local packs="${3:-''}"
+
+    if [[ -z "$name" ]]; then
+        echo "No name specified for build. Exiting."
+        exit 1
+    fi
 
     mkimage
-    docker run --rm -v "$name:/app" --name "$name" "bunker" /tmp/scripts/repo.sh "$repo_url"
-    docker run -v "$name:/app" --name "$name" "bunker" /tmp/packs/install.sh "$packs"
-    docker commit "$name" "$name:latest"
-    docker rm "$name"
-    docker rmi "bunker"
+    local cmd="/opt/bunker/bin/repo ${repo_url} && /opt/bunker/bin/build ${packs}"
+    docker run --name "$name-bunker" \
+        -v "${name}:/app" \
+        -v /var/run/docker.sock:/var/run/docker.sock \
+        "bunker" sh -c "$cmd"
+    docker commit \
+        --change='CMD ["/usr/bin/fish"]' \
+        "$name-bunker" \
+        "$name:latest"
+    docker rm "$name-bunker"
 }
 
 # Initialize an empty  repository and prepare container for development
 function init() {
-    local name="${1}"
+    local name_or_repo_url="${1}"
     local packs="${2}"
 
-    if [[ -z "$name" ]]; then
-        echo "No name specified. Exiting."
+    if [[ -z "$name_or_repo_url" ]]; then
+        echo "No name specified for init. Exiting."
         exit 1
     fi
 
-    build "$name" "" "$packs"
+    if [[ "$name_or_repo_url" =~ ^git@.*?\.git$ ]]; then
+        local name="$(basename "$name_or_repo_url" .git)"
+        local repo_url="$name_or_repo_url"
+    else
+        local name="$name_or_repo_url"
+    fi
+
+    echo "Initializing bunker for ${name}"
+
+    build "${name}" "${repo_url}" "${packs}"
 }
 
 # Clone a repository and prepare container for development
@@ -70,9 +89,6 @@ case $1 in
     init)
         init "$2" "$3"
         ;;
-    clone)
-        clone "$2" "$3" "$4"
-        ;;
     exec)
         exec "$2" "$3"
         ;;
@@ -80,7 +96,7 @@ case $1 in
         run "$2" "$3"
         ;;
     *)
-        echo "Usage: $0 {init|clone|exec|run} [args...]"
+        echo "Usage: $0 {init|exec|run} [args...]"
         exit 1
         ;;
 esac

@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+
+set -e
+
+function provision() {
+  local pack=$1
+  local version
+  version=$(/opt/bunker/buildpacks/${pack}/detect.sh)
+  local detected=$?
+
+  echo "-----> Detecting ${pack}: ${detected} with version: ${version:-latest}"
+
+  if [ ${detected} -eq 0 ]; then
+    /opt/bunker/buildpacks/${pack}/install.sh ${version}
+  fi
+}
+
+PACKS=${1:-"all"}
+
+echo "Provisioning with ${PACKS} packs"
+
+if [ "${PACKS}" == "all" ]; then
+  for pack in /opt/bunker/buildpacks/*; do
+    pack=$(basename "${pack}")
+    provision "${pack}"
+  done
+else
+  # If packs are specified, they are comma-separated so we need to split them
+  PACKS=$(echo "${PACKS}" | tr ',' ' ')
+  for pack in ${PACKS}; do
+    provision "${pack}"
+  done
+fi
