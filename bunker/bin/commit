@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+
+# Signal the container to exit with code 127
+echo "127" > /tmp/bunker_exit_code
+
+# Kill the current shell session
+kill -TERM $PPID

@@ -6,9 +6,12 @@ arch=$(dpkg --print-architecture)
 tarball="/tmp/nodejs.txz"
 version="${1:-24.5.0}"
 
-echo "-----> Installing Node.js ${version} for ${arch}"
+echo "-----> Installing Node.js: version=${version} arch=${arch}"
 
 wget "https://nodejs.org/download/release/v24.5.0/node-v${version}-linux-${arch}.tar.xz" \
+    --progress=bar \
+    --quiet \
+    --show-progress \
     -qO "${tarball}"
 
 mkdir -p $HOME/nodejs
@@ -21,8 +24,11 @@ chmod +x ${HOME}/.profile.d/nodejs.sh
 source ${HOME}/.profile.d/nodejs.sh
 
 if [[ -f yarn.lock ]] then
+  echo "-----> Installing Yarn"
   npm install --global yarn
+  echo "-----> Installing Yarn dependencies"
   yarn install
 elif [[ -f package-lock.json ]] then
+  echo "-----> Installing npm dependencies"
   npm install --prefer-offline --no-audit --progress=false
 fi

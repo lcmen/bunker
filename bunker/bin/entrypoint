@@ -6,8 +6,17 @@ set -e
 sudo sh -c "exec /sbin/my_init > /opt/bunker/log" &
 MY_INIT_PID=$!
 
-# Clean up on exit
-trap "kill $MY_INIT_PID" EXIT
+# Clean up on exit and handle exit code from commit script
+cleanup() {
+    echo "Cleaning up..."
+    kill $MY_INIT_PID 2>/dev/null || true
+    if [[ -f /tmp/bunker_exit_code ]]; then
+        exit_code=$(cat /tmp/bunker_exit_code)
+        rm -f /tmp/bunker_exit_code
+        exit $exit_code
+    fi
+}
+trap cleanup EXIT TERM
 
 sleep 2
 
@@ -35,4 +44,4 @@ ________   ___  ___   ________    ___  __     _______    ________
 EOF
 
 # Execute the command passed to the entrypoint (or fallback to CMD)
-exec "$@"
+"$@"

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-set -e
+# set -e
 
 function mkimage() {
     # If DEVELOPMENT is set build the image locally, otherwise pull from Docker Hub
@@ -22,16 +22,23 @@ function build() {
     fi
 
     mkimage
-    local cmd="/opt/bunker/bin/repo ${repo_url} && /opt/bunker/bin/build ${packs}"
     docker run --name "$name-bunker" \
         -v "${name}:/app" \
         -v /var/run/docker.sock:/var/run/docker.sock \
-        "bunker" sh -c "$cmd"
+        "bunker" sh -c "/opt/bunker/bin/repo ${repo_url} && /opt/bunker/bin/build ${packs}"
+    commit "$name"
+    docker rm "$name-bunker" --force
+}
+
+function commit() {
+    local name="${1}"
+    local container="${2:-$name-bunker}"
+
+    echo "Creating ${name}:latest image for development"
     docker commit \
         --change='CMD ["/usr/bin/fish"]' \
-        "$name-bunker" \
+        "$container" \
         "$name:latest"
-    docker rm "$name-bunker"
 }
 
 # Initialize an empty  repository and prepare container for development
@@ -79,10 +86,15 @@ function exec() {
 function run() {
    local name="${1}"
    local cmd="${2}"
-   docker run --rm -it --name "$name" \
+   docker run -it --name "$name" \
        -v "$name:/app" \
        -v /var/run/docker.sock:/var/run/docker.sock \
        "$name:latest" $cmd
+   local status=$?
+   if [[ $status -eq 127 ]]; then
+       commit $name $name
+   fi
+   docker rm "$name" --force
 }
 
 case $1 in

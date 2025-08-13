@@ -4,13 +4,18 @@ set -e
 
 function provision() {
   local pack=$1
+  local detected=$2
   local version
-  version=$(/opt/bunker/buildpacks/${pack}/detect.sh)
-  local detected=$?
 
-  echo "-----> Detecting ${pack}: ${detected} with version: ${version:-latest}"
+  if [ -z "${detected}" ]; then
+    # Start subshell so exit status is not affecting the main script - we want to capture the exit status of detect.sh
+    { version=$(/opt/bunker/buildpacks/${pack}/detect.sh); local exit_status=$?; } || true
+    detected=$((exit_status == 0))
+  fi
 
-  if [ ${detected} -eq 0 ]; then
+  echo "-----> Detecting ${pack}: status=${detected} version=${version:-latest}"
+
+  if [ "${detected}" -eq 1 ]; then
     /opt/bunker/buildpacks/${pack}/install.sh ${version}
   fi
 }
@@ -26,8 +31,8 @@ if [ "${PACKS}" == "all" ]; then
   done
 else
   # If packs are specified, they are comma-separated so we need to split them
-  PACKS=$(echo "${PACKS}" | tr ',' ' ')
-  for pack in ${PACKS}; do
-    provision "${pack}"
+  packs=($(echo "${PACKS}" | tr ',' ' '))
+  for pack in "${packs[@]}"; do
+    provision "${pack}" 1
   done
 fi

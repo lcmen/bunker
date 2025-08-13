@@ -9,7 +9,7 @@ Your isolated environment for development and testing powered by Docker.
 
 ## Development
 
-To use locally build Docker image from `Dockerfile`, use `DEVELOPMENT=1` environment variable:
+To use locally built Docker image from `Dockerfile`, use `DEVELOPMENT=1` environment variable:
 
 ```bash
 DEVELOPMENT=1 bunker.sh init <repo>

@@ -5,7 +5,7 @@ set -e
 # Check if .node-version file exists
 if [ -f .node-version ]; then
     node_version=$(cat .node-version)
-    echo "Node.js detected: $node_version"
+    echo "$node_version"
     exit 0
 fi
 
@@ -15,7 +15,7 @@ if [ -f package.json ]; then
     if [ -z "$node_version" ]; then
         node_version=$(cat package.json | grep -E '"engines":\s*{[^}]*"node":\s*"([^"]+)"' | cut -d "\"" -f4 | head -n 1)
     fi
-    echo "Node.js detected: $node_version"
+    echo "$node_version"
     exit 0
 fi
 

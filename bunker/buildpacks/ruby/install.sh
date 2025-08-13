@@ -6,10 +6,13 @@ arch=$(dpkg --print-architecture)
 tarball="/tmp/ruby.tgz"
 version="${1:-3.4.2}"
 
-echo "-----> Installing Ruby ${version} for ${arch}"
+echo "-----> Installing Ruby: version=${version} arch=${arch}"
 
 wget "https://heroku-buildpack-ruby.s3.us-east-1.amazonaws.com/heroku-24/${arch}/ruby-${version}.tgz" \
-    -qO "${tarball}"
+    --progress=bar \
+    --quiet \
+    --show-progress \
+    -O "${tarball}"
 
 mkdir -p $HOME/ruby
 tar xfz $tarball -C $HOME/ruby &>/dev/null
@@ -21,5 +24,6 @@ chmod +x ${HOME}/.profile.d/ruby.sh
 source ${HOME}/.profile.d/ruby.sh
 
 if [[ -f Gemfile ]] then
+    echo "-----> Installing Ruby gems"
     bundle install --jobs=4 --retry=3
 fi
