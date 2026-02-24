@@ -2,7 +2,49 @@
 
 # set -e
 
-function mkimage() {
+function _build() {
+    local name="${1}"
+    local repo_url="${2-''}"
+    local packs="${3:-'all'}"
+
+    if [[ -z "$name" ]]; then
+        echo "No name specified for build. Exiting."
+        exit 1
+    fi
+
+    _image
+    echo "Building ${name} image for development"
+    docker run --name "$name-bunker" \
+                -v "${name}:/app" \
+                -v /var/run/docker.sock:/var/run/docker.sock \
+                "bunker" sh -c "/opt/bunker/bin/repo ${repo_url} && /opt/bunker/bin/build ${packs}"
+    _commit "$name"
+    docker rm "$name-bunker" --force > /dev/null
+}
+
+function _commit() {
+    local name="${1}"
+    local container="${2:-$name-bunker}"
+
+    echo "Creating ${name}:latest image for development"
+
+    # We need to override the CMD if container was started with a different command
+    docker commit \
+            --change='CMD ["/usr/bin/fish"]' \
+            "$container" \
+            "$name:latest" > /dev/null
+    }
+
+function _extract_name_from_url() {
+    local url="${1}"
+    if [[ "$url" =~ ^git@.*?\.git$ ]]; then
+        echo "$(basename "$url" .git)"
+    else
+        echo "$url"
+    fi
+}
+
+function _image() {
     # If DEVELOPMENT is set build the image locally, otherwise pull from Docker Hub
     if [[ -z "$DEVELOPMENT" ]]; then
         docker pull "lmendelowski/bunker:latest"
@@ -11,91 +53,41 @@ function mkimage() {
     fi
 }
 
-function build() {
-    local name="${1}"
-    local repo_url="${2-''}"
-    local packs="${3:-''}"
-
-    if [[ -z "$name" ]]; then
-        echo "No name specified for build. Exiting."
-        exit 1
-    fi
-
-    mkimage
-    docker run --name "$name-bunker" \
-        -v "${name}:/app" \
-        -v /var/run/docker.sock:/var/run/docker.sock \
-        "bunker" sh -c "/opt/bunker/bin/repo ${repo_url} && /opt/bunker/bin/build ${packs}"
-    commit "$name"
-    docker rm "$name-bunker" --force
-}
-
-function commit() {
-    local name="${1}"
-    local container="${2:-$name-bunker}"
-
-    echo "Creating ${name}:latest image for development"
-    docker commit \
-        --change='CMD ["/usr/bin/fish"]' \
-        "$container" \
-        "$name:latest"
-}
-
 # Initialize an empty  repository and prepare container for development
 function init() {
     local name_or_repo_url="${1}"
     local packs="${2}"
 
     if [[ -z "$name_or_repo_url" ]]; then
-        echo "No name specified for init. Exiting."
+        echo "No name or repo url specified for init. Exiting."
         exit 1
     fi
 
-    if [[ "$name_or_repo_url" =~ ^git@.*?\.git$ ]]; then
-        local name="$(basename "$name_or_repo_url" .git)"
+    local name=$(_extract_name_from_url "$name_or_repo_url")
+
+    if [[ "${name}" -ne "$name_or_repo_url" ]]; then
         local repo_url="$name_or_repo_url"
     else
-        local name="$name_or_repo_url"
+        local repo_url=""
     fi
 
-    echo "Initializing bunker for ${name}"
-
-    build "${name}" "${repo_url}" "${packs}"
-}
-
-# Clone a repository and prepare container for development
-function clone() {
-    local repo_url="$1"
-    local packs="${2:-}"
-    local name="${3:-$(basename "$repo_url" .git)}"
-
-    if [[ -z "$repo_url" ]]; then
-        echo "No repository URL specified. Exiting."
-        exit 1
-    fi
-
-    build "$name" "$repo_url" "$packs"
+    _build "${name}" "${repo_url}" "${packs}"
 }
 
 function exec() {
-    local name="${1}"
-    local cmd="${2:-/bin/bash}"
+    local name=$(_extract_name_from_url "$1")
+    local cmd="${2:-/usr/bin/fish}"
     docker exec -it "$name" $cmd
 }
 
 function run() {
-   local name="${1}"
-   local cmd="${2}"
-   docker run -it --name "$name" \
-       -v "$name:/app" \
-       -v /var/run/docker.sock:/var/run/docker.sock \
-       "$name:latest" $cmd
-   local status=$?
-   if [[ $status -eq 127 ]]; then
-       commit $name $name
-   fi
-   docker rm "$name" --force
-}
+    local name=$(_extract_name_from_url "$1")
+    local cmd="${2}"
+    docker run --rm -it --name "$name" \
+                -v "$name:/app" \
+                -v /var/run/docker.sock:/var/run/docker.sock \
+                "$name:latest" $cmd
+    }
 
 case $1 in
     init)

@@ -5,8 +5,7 @@ set -e
 # Check if .node-version file exists
 if [ -f .node-version ]; then
     node_version=$(cat .node-version)
-    echo "$node_version"
-    exit 0
+    echo "${node_version}"
 fi
 
 # Check if package.json exists
@@ -15,8 +14,7 @@ if [ -f package.json ]; then
     if [ -z "$node_version" ]; then
         node_version=$(cat package.json | grep -E '"engines":\s*{[^}]*"node":\s*"([^"]+)"' | cut -d "\"" -f4 | head -n 1)
     fi
-    echo "$node_version"
-    exit 0
+    echo "${node_version:-latest}"
 fi
 
-exit 1
+echo "0"

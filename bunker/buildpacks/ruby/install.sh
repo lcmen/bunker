@@ -5,6 +5,7 @@ set -e
 arch=$(dpkg --print-architecture)
 tarball="/tmp/ruby.tgz"
 version="${1:-3.4.2}"
+version=$([[ "$version" == "latest" ]] && echo "3.4.2" || echo "$version")
 
 echo "-----> Installing Ruby: version=${version} arch=${arch}"
 

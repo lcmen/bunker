@@ -5,6 +5,7 @@ set -e
 arch=$(dpkg --print-architecture)
 tarball="/tmp/nodejs.txz"
 version="${1:-24.5.0}"
+version=$([[ "$version" == "latest" ]] && echo "24.5.0" || echo "$version")
 
 echo "-----> Installing Node.js: version=${version} arch=${arch}"
 
@@ -12,7 +13,7 @@ wget "https://nodejs.org/download/release/v24.5.0/node-v${version}-linux-${arch}
     --progress=bar \
     --quiet \
     --show-progress \
-    -qO "${tarball}"
+    -O "${tarball}"
 
 mkdir -p $HOME/nodejs
 tar xfJ $tarball --strip-components=1 -C $HOME/nodejs &>/dev/null

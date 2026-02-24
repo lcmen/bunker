@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+
+set -e
+
+# Always invoke docker with sudo to ensure proper permissions
+exec sudo /usr/bin/docker "$@"

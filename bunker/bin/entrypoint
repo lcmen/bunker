@@ -2,22 +2,18 @@
 
 set -e
 
-# sudo sh -c "/sbin/my_init > /opt/bunker/log &"
-sudo sh -c "exec /sbin/my_init > /opt/bunker/log" &
-MY_INIT_PID=$!
-
-# Clean up on exit and handle exit code from commit script
-cleanup() {
-    echo "Cleaning up..."
-    kill $MY_INIT_PID 2>/dev/null || true
-    if [[ -f /tmp/bunker_exit_code ]]; then
-        exit_code=$(cat /tmp/bunker_exit_code)
-        rm -f /tmp/bunker_exit_code
-        exit $exit_code
+# Initialize all daemons by linking files from /opt/bunker/init.d to /etc/my_init.d
+# Remove any existing symlinks in /etc/my_init.d created by previous builds
+sudo rm -f /etc/my_init.d/*
+for file in /opt/bunker/init.d/*; do
+    if [[ -f "$file" ]]; then
+        sudo ln -s "$file" "/etc/my_init.d/$(basename "$file")"
     fi
-}
-trap cleanup EXIT TERM
+done
 
+sudo sh -c "exec /sbin/my_init > /opt/bunker/log" &
+
+# Wait for the initialization to complete
 sleep 2
 
 # Set up the environment variables
@@ -44,4 +40,4 @@ ________   ___  ___   ________    ___  __     _______    ________
 EOF
 
 # Execute the command passed to the entrypoint (or fallback to CMD)
-"$@"
+exec "$@"

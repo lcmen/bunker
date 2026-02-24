@@ -4,25 +4,23 @@ set -e
 
 function provision() {
   local pack=$1
-  local detected=$2
-  local version
+  # Don't run the detect script if the version is specified
+  local version=$([[ -z "$2" ]] && /opt/bunker/buildpacks/${pack}/detect.sh || echo "$2")
+  local detected=$([[ "$version" != "0" ]] && echo  1 || echo 0)
 
-  if [ -z "${detected}" ]; then
-    # Start subshell so exit status is not affecting the main script - we want to capture the exit status of detect.sh
-    { version=$(/opt/bunker/buildpacks/${pack}/detect.sh); local exit_status=$?; } || true
-    detected=$((exit_status == 0))
-  fi
+  # If the version is 0, it means the pack is not detected, so we set it to "none"
+  version=$([[ "$version" == "0" ]] && echo "none" || echo "$version")
 
-  echo "-----> Detecting ${pack}: status=${detected} version=${version:-latest}"
+  echo "-----> Detecting ${pack^}: status=${detected} version=${version}"
 
-  if [ "${detected}" -eq 1 ]; then
+  if [ "${detected}" == "1" ]; then
     /opt/bunker/buildpacks/${pack}/install.sh ${version}
   fi
 }
 
 PACKS=${1:-"all"}
 
-echo "Provisioning with ${PACKS} packs"
+echo "-----> Running buildpacks: packs=${PACKS}"
 
 if [ "${PACKS}" == "all" ]; then
   for pack in /opt/bunker/buildpacks/*; do
@@ -30,9 +28,18 @@ if [ "${PACKS}" == "all" ]; then
     provision "${pack}"
   done
 else
-  # If packs are specified, they are comma-separated so we need to split them
+  # If packs are specified, they are comma-separated values so we need to split them to run the pvisioning for each pack
   packs=($(echo "${PACKS}" | tr ',' ' '))
   for pack in "${packs[@]}"; do
-    provision "${pack}" 1
+    # Extract the name and version from the pack if it is specified using `name:version` format
+    if [[ "${pack}" == *":"* ]]; then
+      name=$(echo "${pack}" | cut -d':' -f1)
+      version=$(echo "${pack}" | cut -d':' -f2)
+    # Otherwise fallback to the latest version
+    else
+      name="${pack}"
+      version="latest"
+    fi
+    provision "${name}" "${version}"
   done
 fi

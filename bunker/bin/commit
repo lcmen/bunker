@@ -1,7 +1,14 @@
 #!/usr/bin/env bash
 
-# Signal the container to exit with code 127
-echo "127" > /tmp/bunker_exit_code
+set -e
 
-# Kill the current shell session
-kill -TERM $PPID
+container=$(hostname)
+name=$(docker ps --filter "id=$(hostname)" --format "{{.Names}}")
+
+echo "Creating ${name}:latest image for development"
+
+# We need to override the CMD if container was started with a different command
+docker commit \
+    --change='CMD ["/usr/bin/fish"]' \
+    "$container" \
+    "$name:latest"

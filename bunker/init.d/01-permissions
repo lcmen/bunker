@@ -9,14 +9,14 @@ gid=${info[1]}
 uid=${info[2]}
 
 if [ $user == "developer" ]; then
-  echo "-----> The '${pwd}' directory is already owned by 'developer' (${uid})' user."
+  echo "-----> The '${pwd}' directory is already owned by 'developer' (${uid}) user."
   true # already owned by developer
 elif [ $user == "root" ]; then
   if [ `pwd` != '/' ]; then
-    echo "-----> Setting '${pwd}' owner to 'developer'"
+    echo "-----> The '${pwd}' directory is owned by 'root' (${uid}) - changing it to 'developer'"
     sudo chown -R developer: ${pwd}
   fi
 else
-  echo "-----> The '${pwd}' directory is owned by a ${user} (${uid}) user."
+  echo "-----> The '${pwd}' directory is owned by a ${user} (${uid}) user. Existing."
   exit 1
 fi

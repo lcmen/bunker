@@ -1,6 +1,6 @@
-FROM phusion/baseimage:noble-1.0.2 AS base
+# Bunker base image
 
-ARG REPO_URL=""
+FROM phusion/baseimage:noble-1.0.2 AS base
 
 ENV LANG=en_US.UTF-8 \
     LC_ALL=en_US.UTF-8 \
@@ -9,10 +9,14 @@ ENV LANG=en_US.UTF-8 \
 COPY bunker/ /opt/bunker/
 COPY image/ /tmp/build/
 
-RUN /tmp/build/packages.sh
-RUN /tmp/build/user.sh
-RUN /tmp/build/init.sh
+# Run all build scripts
+RUN for file in /tmp/build/*.sh; do \
+        if [ -f "$file" ]; then \
+            "$file"; \
+        fi; \
+    done
 
+# Clean up
 RUN rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
 
 USER developer
